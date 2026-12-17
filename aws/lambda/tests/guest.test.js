@@ -38,7 +38,7 @@ test("guest prices match the server's price list", () => {
 test("guest and server agree on every order that breaks a rule, or none", async () => {
   const orders = [
     order(), order({ quantity: 53 }), order({ quantity: 54 }), order({ quantity: 0 }), order({ quantity: 0.5 }), order({ quantity: -3 }),
-    order({ quantity: "2" }), order({ quantity: null }), order({ quantity: 1e21 }), order({ symbol: "XYZ" }), order({ symbol: " msft " }),
+    order({ quantity: "2" }), order({ quantity: null }), order({ quantity: 1e21 }), order({ quantity: 1000001 }), order({ quantity: 1000000.5 }),order({ symbol: "XYZ" }), order({ symbol: " msft " }),
     order({ symbol: 5 }), order({ tradeType: "Hold" }), order({ tradeType: "buy" }), order({ orderType: "Limit" }), order({ orderType: "Stop" }),
     order({ orderType: undefined }), order({ tradeType: "Sell" }), order({ tradeType: "Sell", symbol: "TSLA", quantity: 5 })
   ];
@@ -153,11 +153,11 @@ test("quotes cover every supported stock", async () => {
   assert.strictEqual(data.quotes.AAPL.priceCents, 18550);
 });
 
-test("Scenario Mode and admin need a real account; leaderboards are empty for guests", async () => {
+test("admin needs a real account; Scenario Mode answers guests (see guest-games.test.js); leaderboards are empty for guests", async () => {
   reset();
+  guest.useGameData(require("../backend/game-core"), require("../backend/scenario-data.json"));
   const game = await call("POST", "/games", { scenarioId: "x" });
-  assert.strictEqual(game.status, 403);
-  assert.match(game.data.reason, /create a free account/i);
+  assert.deepStrictEqual([game.status, game.data.reason], [400, "Choose one of the scenarios."]);
   assert.strictEqual((await call("GET", "/admin/users")).status, 403);
   assert.deepStrictEqual((await call("GET", "/leaderboard?board=portfolio")).data.entries, []);
   assert.deepStrictEqual((await call("GET", "/leaderboard?scenario=covid")).data.entries, []);
